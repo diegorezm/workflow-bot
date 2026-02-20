@@ -1,0 +1,32 @@
+name: Test Discord Bot Notification
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: 'Simulate a failure?'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  test-notification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Run a Dummy Script
+        run: |
+          echo "Doing some work..."
+          sleep 2
+          echo "Work complete."
+
+      - name: Simulate Failure (Optional)
+        if: ${{ inputs.simulate_failure == true }}
+        run: |
+          echo "Oh no! Something went wrong!"
+          exit 1  # This exit code forces the workflow to fail
+
+      - name: Success Message
+        run: echo "The workflow succeeded!"
