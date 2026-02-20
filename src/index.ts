@@ -1,5 +1,5 @@
 import { AutoRouter } from 'itty-router';
-import { sendDiscordMessage, verifyDiscordRequest } from './utils';
+import { sendDiscordMessage, verifyDiscordRequest, verifyGitHubWebhook } from './utils';
 import { InteractionResponseFlags, InteractionResponseType, InteractionType } from 'discord-interactions';
 import { GitHubWorkflowPayload } from './github';
 
@@ -28,7 +28,11 @@ router.get('/', (req, env) => {
 })
 
 router.post("/webhook", async (req, env) => {
-	const payload = await req.json<GitHubWorkflowPayload>();
+	const { isValid, payload } = await verifyGitHubWebhook(req, env.GITHUB_WEBHOOK_SECRET);
+
+	if (!isValid || !payload) {
+		return new Response("Unauthorized or invalid signature", { status: 401 });
+	}
 
 	if (!payload.workflow_run) {
 		return new Response("Ignored", { status: 200 });

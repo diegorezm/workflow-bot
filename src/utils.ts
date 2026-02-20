@@ -39,3 +39,38 @@ export async function sendDiscordMessage(token: string, channelId: string, conte
 
 	return response.json();
 }
+
+export async function verifyGitHubWebhook(request: Request, secret: string) {
+	const signatureHeader = request.headers.get("x-hub-signature-256");
+
+	if (!signatureHeader || !secret) {
+		return { isValid: false, payload: null };
+	}
+
+	const bodyText = await request.text();
+
+	const encoder = new TextEncoder();
+	const key = await crypto.subtle.importKey(
+		"raw",
+		encoder.encode(secret),
+		{ name: "HMAC", hash: "SHA-256" },
+		false,
+		["sign"]
+	);
+
+	const signatureBytes = await crypto.subtle.sign(
+		"HMAC",
+		key,
+		encoder.encode(bodyText)
+	);
+
+	const expectedSignature = "sha256=" + Array.from(new Uint8Array(signatureBytes))
+		.map((b) => b.toString(16).padStart(2, "0"))
+		.join("");
+
+	if (signatureHeader !== expectedSignature) {
+		return { isValid: false, payload: null };
+	}
+
+	return { isValid: true, payload: JSON.parse(bodyText) };
+}
